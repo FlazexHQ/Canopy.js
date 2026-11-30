@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { createAuth } from "../../src/client/auth.ts"
-import { memoryPersister } from "../../src/client/persist.ts"
 import type { Persister } from "../../src/client/client-types.ts"
+import { memoryPersister } from "../../src/client/persist.ts"
 
 function jwt(claims: Record<string, unknown>): string {
   const part = (value: unknown) =>
