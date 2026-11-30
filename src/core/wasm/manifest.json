@@ -15,6 +15,6 @@
     "transforms/canopy_transforms_translated.js": "8f9392c5c0cf37cb890aa9af66ae5f118bbce109c52ecb26208feed11bf146e1",
     "authoring/canopy_authoring.js": "8680df9f90ff3e087ec6fe690f349d602b9ea440f9a1b53067c78a17ed86896d",
     "authoring/canopy_authoring.d.ts": "e9ab22ed292c7fba0924f7e970aac50751be83a1dd63d54d6cebb129cd011fce",
-    "authoring/canopy_authoring_bg.wasm": "b9729e5c96f2d8e139c8faf1615ceb701c1ac263a5a97a9788b17c1f3cec6d02"
+    "authoring/canopy_authoring_bg.wasm": "e60b2cab02ab7ed36ac9b430d3f035e86e53df4f1caf9d97539e19ade13f135f"
   }
 }
