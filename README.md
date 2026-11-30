@@ -97,6 +97,41 @@ export default collection("todos", {
 })
 ```
 
+## Verify an email address after sign up
+
+When email verification is enabled (the default), Canopy emails a link after password sign up.
+In cookie mode, open the link in the same browser profile that signed up. The browser sends the
+sign up proof cookie, so Canopy keeps the password chosen at sign up.
+
+In bearer mode, use `sendVerificationOtp({ email })` to email a verification code, then call
+`verifyEmailWithOtp({ email, otp })` to verify the address and sign in. Use the auth instance that
+signed up, or configure the same auth storage across reloads. The SDK sends the sign up proof
+with the code so Canopy keeps the password chosen at sign up.
+
+If the link is opened in another browser or device, or the account was created in bearer mode,
+Canopy verifies the address, removes the original password and ends the account's existing
+sessions. The user must reset their password before signing in with a password again.
+
+## Two factor sign in
+
+`signInWithPassword` and `signInWithOtp` reject with an `AuthError` whose code is
+`TWO_FACTOR_REQUIRED` when the user needs a second factor. Read `error.twoFactorMethods` for the
+available methods, then call `verifyTotp` or `verifyBackupCode` on the same auth instance. The SDK
+carries the ceremony header from the first response into verification.
+
+After an OAuth or OIDC redirect or a magic link, call `completeRedirect()` on the callback page.
+If Canopy requests a second factor, the method removes the ceremony parameters from the URL and
+rejects with the same error. Keep the auth instance for verification. In bearer mode, the SDK
+includes cookies on that verification request and uses the resulting bearer session for token
+requests.
+
+For a callback page on a different origin, add the app's exact origin to Canopy's
+`auth.trustedOrigins`.
+The auth router returns `Access-Control-Allow-Credentials: true` and the matching
+`Access-Control-Allow-Origin` for trusted origins. The callback page and auth endpoint must also
+be same site so the browser can send the `SameSite=Lax` ceremony cookie on the verification
+request.
+
 ## Run Canopy
 
 Install Docker with Compose. In a project that has canopy.js installed, start the development stack with one command once the container images are published:
@@ -127,18 +162,21 @@ Open Studio at <http://localhost:8080/studio>. Use `bun run canopy-stack logs ap
 
 ```bash
 bun install --frozen-lockfile
-bun run check          # lint, format check, core sync check, typecheck and tests
+bun run check          # lint, format check, core layout and artifact checks, typecheck and tests
 bun run build          # dist/ for every entry point
 bun run test           # Vitest: client, React, Vue, Svelte, Solid, TanStack DB and devtools
+bun run test:browser   # the client and binding suites in Chromium, Firefox and WebKit
 bun run format         # bun fmt
-bun run sync:core      # copy the universal core from ../Canopy (or CANOPY_REPO)
 ```
 
-`src/core` is vendored from Canopy, which stays the source of truth for the wire protocol, the matcher, query
-validation, policies, the config and the schema DSL (the server, the Rust core and the MongoDB differential
-tests all live there). Never edit it here: change it in Canopy, then run `bun run sync:core`.
-`bun run check:core` fails when the copy is out of date. The protocol conformance vectors in `test/vectors`
-are vendored the same way.
+`src/core` contains the wire protocol and generated Rust bindings. Refresh the artifacts with
+`bun run sync:wasm`. The protocol and authoring fixtures in `test/vectors` are snapshots of Canopy's
+conformance vectors. Update the relevant snapshots when Canopy changes them.
+
+Use `canopy.js/config`, `canopy.js/policy` and `canopy.js/schema` to declare project inputs.
+`canopy.js/emit` validates those inputs with the Rust authoring module. Use the Canopy CLI to
+resolve configuration and run policy tests. REST aggregation accepts a Standard Schema decoder
+supplied by the caller.
 
 Canopy itself depends on canopy.js (Studio, GraphQL subscriptions and its end to end tests). After a change
 here, run `bun run build`, then `bun install` in Canopy.

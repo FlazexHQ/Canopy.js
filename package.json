@@ -92,29 +92,39 @@
       "default": "./dist/devtools/index.js"
     },
     "./policy": {
-      "types": "./dist/core/policy/index.d.ts",
-      "canopy-js-source": "./src/core/policy/index.ts",
-      "default": "./dist/core/policy/index.js"
+      "types": "./dist/policy/index.d.ts",
+      "canopy-js-source": "./src/policy/index.ts",
+      "default": "./dist/policy/index.js"
     },
     "./policy/testing": {
-      "types": "./dist/core/policy/testing.d.ts",
-      "canopy-js-source": "./src/core/policy/testing.ts",
-      "default": "./dist/core/policy/testing.js"
+      "types": "./dist/policy/testing.d.ts",
+      "canopy-js-source": "./src/policy/testing.ts",
+      "default": "./dist/policy/testing.js"
     },
     "./schema": {
-      "types": "./dist/core/schema/define/index.d.ts",
-      "canopy-js-source": "./src/core/schema/define/index.ts",
-      "default": "./dist/core/schema/define/index.js"
+      "types": "./dist/schema/index.d.ts",
+      "canopy-js-source": "./src/schema/index.ts",
+      "default": "./dist/schema/index.js"
     },
     "./config": {
-      "types": "./dist/core/config/index.d.ts",
-      "canopy-js-source": "./src/core/config/index.ts",
-      "default": "./dist/core/config/index.js"
+      "types": "./dist/config/index.d.ts",
+      "canopy-js-source": "./src/config/index.ts",
+      "default": "./dist/config/index.js"
     },
     "./protocol": {
       "types": "./dist/core/protocol/index.d.ts",
       "canopy-js-source": "./src/core/protocol/index.ts",
       "default": "./dist/core/protocol/index.js"
+    },
+    "./emit": {
+      "types": "./dist/emit/index.d.ts",
+      "canopy-js-source": "./src/emit/index.ts",
+      "default": "./dist/emit/index.js"
+    },
+    "./emit/cli": {
+      "types": "./dist/emit/cli.d.ts",
+      "canopy-js-source": "./src/emit/cli.ts",
+      "default": "./dist/emit/cli.js"
     },
     "./package.json": "./package.json"
   },
@@ -125,16 +135,21 @@
     "!**/*.tsbuildinfo"
   ],
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && bun scripts/sync-wasm.ts --dist",
     "typecheck": "tsc -b && tsc -p scripts",
     "clean": "tsc -b --clean",
     "lint": "biome lint .",
     "format": "bun fmt",
     "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:browser:install": "playwright install chromium firefox webkit",
     "test:coverage": "vitest run --coverage",
-    "sync:core": "bun scripts/sync-core.ts",
-    "check:core": "bun scripts/sync-core.ts --check",
-    "check": "bun run lint && bun run format:check && bun run check:core && bun run typecheck && bun run test",
+    "sync:wasm": "bun scripts/sync-wasm.ts",
+    "sync:vectors": "bun scripts/sync-vectors.ts",
+    "check:vectors": "bun scripts/sync-vectors.ts --check",
+    "check:core-layout": "bun scripts/check-core-layout.ts && bun scripts/sync-wasm.ts --check --manifest-only",
+    "check:wasm": "bun scripts/sync-wasm.ts --check",
+    "check": "bun run lint && bun run format:check && bun run check:core-layout && bun run check:wasm && bun run typecheck && bun run test",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "format:check": "bun fmt --check"
@@ -168,15 +183,17 @@
     "@changesets/cli": "3.0.3",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@tanstack/db": "1.0.0-rc.1.3",
-    "@testing-library/react": "16.3.3",
     "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@vitest/browser-playwright": "5.0.5",
     "@vitest/coverage-v8": "5.0.5",
     "fake-indexeddb": "6.2.7",
     "fast-check": "4.10.2",
     "happy-dom": "21.0.4",
+    "playwright": "1.64.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "solid-js": "1.9.18",
