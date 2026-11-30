@@ -517,6 +517,10 @@ export class Store {
     const now = this.now()
     const candidates: { readonly key: string; readonly doc: Document; member: boolean }[] = []
     const predicted: number[] = []
+    const snapshotOrder =
+      engine !== undefined && query.fields !== undefined && query.ordered
+        ? new Map<string, number>()
+        : undefined
     for (const entry of this.docs.values()) {
       if (entry.coll !== query.coll) continue
       const { doc, touched } = this.fold(entry)
@@ -524,6 +528,9 @@ export class Store {
       if (touched || (entry.provisional !== undefined && entry.provisional.until > now)) {
         if (engine === undefined) return undefined
         if (query.matcher) predicted.push(candidates.length)
+      } else if (snapshotOrder !== undefined) {
+        const arrival = query.arrival.get(entry.key)
+        if (arrival !== undefined) snapshotOrder.set(entry.key, arrival)
       }
       candidates.push({ key: entry.key, doc, member: entry.subs.has(query.id) })
     }
@@ -561,22 +568,31 @@ export class Store {
         if (candidate !== undefined && decision !== undefined) candidate.member = decision
       })
     }
-    let members = this.projectAll(
-      query,
-      candidates.filter((candidate) => candidate.member),
-      engine,
-    )
+    let members = candidates.filter((candidate) => candidate.member)
     if (members.length > 1) {
-      const sorted = members
-      members = engine.sortOrder(query.sort, sorted).flatMap((index): Document[] => {
-        const doc = sorted[index]
-        return doc === undefined ? [] : [doc]
-      })
+      const unsorted = members
+      members = engine
+        .sortOrder(
+          query.sort,
+          unsorted.map(({ doc }) => doc),
+        )
+        .flatMap((index) => {
+          const member = unsorted[index]
+          return member === undefined ? [] : [member]
+        })
+      if (snapshotOrder !== undefined && snapshotOrder.size > 1) {
+        const snapshot = members
+          .filter(({ key }) => snapshotOrder.has(key))
+          .sort((a, b) => (snapshotOrder.get(b.key) ?? 0) - (snapshotOrder.get(a.key) ?? 0))
+        members = members.map((member) =>
+          snapshotOrder.has(member.key) ? (snapshot.pop() ?? member) : member,
+        )
+      }
     }
-    return this.limit(query, members)
+    return this.projectAll(query, this.limit(query, members), engine)
   }
 
-  private limit(query: QueryEntry, members: Document[]): Document[] {
+  private limit<T>(query: QueryEntry, members: T[]): T[] {
     return query.limit !== undefined && query.limit > 0 ? members.slice(0, query.limit) : members
   }
 

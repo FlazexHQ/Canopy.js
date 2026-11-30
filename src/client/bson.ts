@@ -599,10 +599,12 @@ function readValue(kind: number, depth: number): unknown {
       return readArray(depth + 1)
     case 0x05: {
       let length = readInt32()
+      if (length < 0) throw malformed("negative binary length")
       need(length + 1)
       const subType = input[position] ?? 0
       position += 1
       if (subType === 2) {
+        if (length < 4) throw malformed("old binary length below 4")
         const inner = readInt32()
         if (inner !== length - 4) throw malformed("old binary length does not match its content")
         length = inner

@@ -138,6 +138,31 @@ describe("optimistic layers", () => {
     expect(ids(store, "q")).toEqual([3, 2])
   })
 
+  it("sorts and limits optimistic documents before projecting away their sort field", () => {
+    const store = setup({ sort: { rank: 1 }, fields: { title: 1 }, limit: 1 })
+    store.addLayer("a", {
+      kind: "insert",
+      coll: "todos",
+      id: "a",
+      doc: { _id: "a", title: "Second", rank: 2 },
+    })
+    store.addLayer("b", {
+      kind: "insert",
+      coll: "todos",
+      id: "b",
+      doc: { _id: "b", title: "First", rank: 1 },
+    })
+    expect(store.state("q").data).toEqual([{ _id: "b", title: "First" }])
+  })
+
+  it("preserves server snapshot order when the server projected away a sort field", () => {
+    const store = setup({ sort: { rank: 1 }, fields: { title: 1 } })
+    store.added("todos", "b", { _id: "b", title: "First" }, "10", ["q"])
+    store.added("todos", "a", { _id: "a", title: "Second" }, "10", ["q"])
+    store.ready("q")
+    expect(ids(store, "q")).toEqual(["b", "a"])
+  })
+
   it("applies bulk layers to every cached document matching their filter", () => {
     const store = setup({ filter: { done: false } })
     store.added("todos", 1, { _id: 1, done: false }, "10", ["q"])
